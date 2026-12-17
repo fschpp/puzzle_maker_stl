@@ -8,6 +8,8 @@ Panel con secciones desplegables, interfaz en español/inglés/portugués y vers
 ## Todo List
 
 ### [ ] Todo
+- [ ] Primera corrida en GitHub de `flatpak-release` y `windows-portable` (todavía no se ejecutaron en Actions)
+- [ ] Probar el instalador de Windows y el Flatpak en equipos reales
 - [ ] Activar Settings → Pages → Source: GitHub Actions, hacer push a `main` y abrir el sitio publicado
 - [ ] Verificar en el primer despliegue la CDN real de Pyodide (`cdn.jsdelivr.net/pyodide/v314.0.8/full/`); solo se probó con Pyodide local. Si falla, alojar Pyodide en el sitio (`?pyodide=`, ver WEB.md)
 - [ ] Probar la web en Firefox, Safari y un celular real (solo se probó Chromium headless, también con viewport de celular)
@@ -21,6 +23,7 @@ Panel con secciones desplegables, interfaz en español/inglés/portugués y vers
 - [/] Prueba en uso real de la interfaz
 
 ### [x] Done
+- [x] Releases: Flatpak (x86_64 y aarch64) y Windows (MSYS2 + PyInstaller + Inno Setup) con `packaging/lanzador.py --autoprueba`; se publican al subir una etiqueta `vX.Y.Z`
 - [x] `.gitignore` con `_site/`, `__pycache__/` y `*.pyc`
 - [x] Versión web (carpeta `web/`): worker de módulo + Pyodide 314.0.8 (numpy, pillow, shapely), `tools/build_site.py`, workflow de Pages, tests (`pytest`, e2e opcional); ver `WEB.md`
 - [x] Motor separado en `puzzle_core.py`; `Planner.build()` y `sheet_preview()` compartidos entre GUI y web

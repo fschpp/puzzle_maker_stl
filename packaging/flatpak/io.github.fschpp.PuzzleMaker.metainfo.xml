@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.fschpp.PuzzleMaker</id>
+  <name>Puzzle Maker</name>
+  <summary>Rompecabezas 3D con dibujo por transferencia de tóner</summary>
+  <summary xml:lang="en">3D printed puzzles with toner-transfer pictures</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.fschpp">
+    <name>fschpp</name>
+  </developer>
+  <description>
+    <p>Convierte una imagen en un rompecabezas para imprimir en 3D: genera las piezas en 3MF y la película en PDF para transferir el dibujo con tóner.</p>
+    <p xml:lang="en">Turns a picture into a 3D printed puzzle: it creates the pieces as 3MF files and a PDF film to transfer the picture with toner.</p>
+  </description>
+  <launchable type="desktop-id">io.github.fschpp.PuzzleMaker.desktop</launchable>
+  <url type="homepage">https://github.com/fschpp/puzzle_maker_stl</url>
+  <url type="bugtracker">https://github.com/fschpp/puzzle_maker_stl/issues</url>
+  <provides><binary>puzzle-maker</binary></provides>
+  <releases>
+    <release version="0.1.0" date="2026-12-17"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

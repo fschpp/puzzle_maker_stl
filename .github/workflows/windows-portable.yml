@@ -1,0 +1,120 @@
+# Windows: GTK3 + Python de MSYS2 (UCRT64), congelado con PyInstaller; portable .zip e instalador Inno Setup.
+# Publica: al subir una etiqueta vX.Y.Z, o a mano marcando «publicar». En los demás casos solo compila y prueba.
+name: windows-portable
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: [".github/workflows/windows-portable.yml", "packaging/lanzador.py", "packaging/windows/**", "puzzle_*.py"]
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar el resultado como Release"
+        type: boolean
+        default: false
+      etiqueta:
+        description: "Etiqueta del Release (se crea si no existe)"
+        default: "v0.1.0"
+permissions: { contents: read }
+env:
+  ETIQUETA: ${{ github.ref_type == 'tag' && github.ref_name || inputs.etiqueta }}
+concurrency: { group: "windows-portable-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  portable:
+    runs-on: windows-2022
+    permissions: { contents: write }          # solo lo usa el paso «Publicar», que va al final
+    timeout-minutes: 45
+    defaults:
+      run: { shell: "msys2 {0}" }
+    steps:
+      - name: Sin conversión de finales de línea
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-cairo
+            mingw-w64-ucrt-x86_64-python-numpy
+            mingw-w64-ucrt-x86_64-python-pillow
+            mingw-w64-ucrt-x86_64-python-shapely
+            mingw-w64-ucrt-x86_64-pyinstaller
+      - name: Congelar con PyInstaller
+        run: |
+          python -m PyInstaller --noconfirm packaging/windows/puzzle.spec
+          d=dist/PuzzleMaker
+          # licencias de los paquetes de MSYS2 que van adentro y lista de versiones
+          mkdir -p $d/licencias
+          for p in $(pacman -Qq | grep '^mingw-w64-ucrt'); do
+            n=${p#mingw-w64-ucrt-x86_64-}
+            for c in $n $p; do [ -d /ucrt64/share/licenses/$c ] && cp -r /ucrt64/share/licenses/$c $d/licencias/ && break; done
+          done
+          cp LICENSE $d/licencias/
+          pacman -Q | grep '^mingw-w64-ucrt' > $d/paquetes-msys2.txt
+          echo "$GITHUB_SHA" > $d/commit.txt
+          du -sh $d
+      - name: Probar el paquete SIN MSYS2 en el PATH, en una carpeta con espacios y acentos
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP\Prueba de José"
+          Copy-Item -Recurse dist\PuzzleMaker $dest
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:MSYSTEM -ErrorAction SilentlyContinue
+          $p = Start-Process "$dest\PuzzleMaker.exe" -ArgumentList "--autoprueba", "`"$dest\salida`"" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Write-Host "la autoprueba se colgó" }
+          foreach ($f in "$dest\salida\informe.txt", "$env:LOCALAPPDATA\PuzzleMaker\puzzle.log") {
+            if (Test-Path $f) { Write-Host "--- $f"; Get-Content $f -Encoding utf8 }
+          }
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Armar el instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+          $v = "$env:ETIQUETA".TrimStart("v")
+          if ($v -notmatch '^\d+(\.\d+)*') { $v = "0.0.0" }
+          & $iscc "/DVersion=$v" packaging\windows\instalador.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Instalar, probar y desinstalar
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:MSYSTEM -ErrorAction SilentlyContinue
+          $app = "$env:LOCALAPPDATA\Programs\PuzzleMaker"
+          $silencio = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          $p = Start-Process salida-instalador\PuzzleMaker-Setup-x86_64.exe -ArgumentList ($silencio + "/CURRENTUSER") -Wait -PassThru
+          if ($p.ExitCode) { Write-Host "el instalador devolvió $($p.ExitCode)"; exit 1 }
+          $g = Start-Process "$app\PuzzleMaker.exe" -ArgumentList "--autoprueba", "`"$env:RUNNER_TEMP\instalado`"" -PassThru
+          $null = $g.Handle
+          if (-not $g.WaitForExit(120000)) { $g.Kill(); exit 1 }
+          if ($g.ExitCode) { Get-Content "$env:RUNNER_TEMP\instalado\informe.txt" -Encoding utf8; exit 1 }
+          $u = Start-Process "$app\unins000.exe" -ArgumentList $silencio -Wait -PassThru
+          if ($u.ExitCode) { Write-Host "el desinstalador devolvió $($u.ExitCode)"; exit 1 }
+          Start-Sleep 5
+          if (Test-Path "$app\PuzzleMaker.exe") { Write-Host "quedó el programa"; exit 1 }
+      - name: Comprimir la versión portable y sumas de control
+        shell: pwsh
+        run: |
+          $zip = "salida-instalador\PuzzleMaker-portable-x86_64.zip"
+          Compress-Archive -Path dist\PuzzleMaker -DestinationPath $zip -CompressionLevel Optimal
+          Get-ChildItem salida-instalador\*.exe, salida-instalador\*.zip | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content salida-instalador\SHA256SUMS-windows.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: PuzzleMaker-windows, path: salida-instalador, if-no-files-found: error }
+      - name: Publicar
+        if: ${{ github.ref_type == 'tag' || inputs.publicar }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          packaging/publicar.sh "$ETIQUETA" salida-instalador/PuzzleMaker-Setup-x86_64.exe \
+            salida-instalador/PuzzleMaker-portable-x86_64.zip salida-instalador/SHA256SUMS-windows.txt

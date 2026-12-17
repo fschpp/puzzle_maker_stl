@@ -1,0 +1,35 @@
+# Flatpak de Puzzle Maker: GTK3 y PyGObject/pycairo vienen con el runtime de GNOME; numpy, Pillow y shapely van adentro.
+#   flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build packaging/flatpak/io.github.fschpp.PuzzleMaker.yml
+#   flatpak build-bundle repo PuzzleMaker.flatpak io.github.fschpp.PuzzleMaker
+# pip baja las ruedas de PyPI al compilar (--share=network): sirve para un release de GitHub, no para Flathub.
+app-id: io.github.fschpp.PuzzleMaker
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: puzzle-maker
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --filesystem=home       # imágenes, proyectos y carpetas de salida que elige el usuario
+
+modules:
+  - name: puzzle-maker
+    buildsystem: simple
+    build-options:
+      build-args:
+        - --share=network
+    build-commands:
+      - python3 -c "import gi, cairo; gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')"
+      - 'pip3 install --prefix=/app --no-cache-dir --ignore-installed --only-binary=:all: "numpy>=2" "Pillow>=11" "shapely>=2.1,<3"'
+      - install -Dm644 -t /app/share/puzzle-maker puzzle_core.py puzzle_transfer.py
+      - install -Dm755 packaging/lanzador.py /app/share/puzzle-maker/lanzador.py
+      - mkdir -p /app/bin && ln -s ../share/puzzle-maker/lanzador.py /app/bin/puzzle-maker
+      - install -Dm644 -t /app/share/applications packaging/flatpak/io.github.fschpp.PuzzleMaker.desktop
+      - install -Dm644 -t /app/share/metainfo packaging/flatpak/io.github.fschpp.PuzzleMaker.metainfo.xml
+      - install -Dm644 -t /app/share/icons/hicolor/scalable/apps packaging/flatpak/io.github.fschpp.PuzzleMaker.svg
+    sources:
+      - type: dir
+        path: ../..
+        skip: [.git, .flatpak-builder, build, repo, web, tests, tools, _site]

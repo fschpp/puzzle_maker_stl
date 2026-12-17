@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Puzzle Maker
+Comment=Rompecabezas 3D con dibujo por transferencia de tóner
+Comment[en]=3D printed puzzles with toner-transfer pictures
+Comment[pt]=Quebra-cabeças 3D com desenho por transferência de toner
+Exec=puzzle-maker
+Icon=io.github.fschpp.PuzzleMaker
+Terminal=false
+Categories=Graphics;3DGraphics;
+StartupWMClass=io.github.fschpp.PuzzleMaker

@@ -1,0 +1,78 @@
+# Construye el Flatpak (x86_64 y aarch64), lo prueba instalado y lo publica en Releases.
+# Publica: al subir una etiqueta vX.Y.Z, o a mano marcando «publicar». En los demás casos solo compila y prueba.
+name: flatpak-release
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: [".github/workflows/flatpak-release.yml", "packaging/lanzador.py", "packaging/flatpak/**", "puzzle_*.py"]
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar el resultado como Release"
+        type: boolean
+        default: false
+      etiqueta:
+        description: "Etiqueta del Release (se crea si no existe)"
+        default: "v0.1.0"
+permissions: { contents: read }
+env:
+  ETIQUETA: ${{ github.ref_type == 'tag' && github.ref_name || inputs.etiqueta }}
+  APP: io.github.fschpp.PuzzleMaker
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instalar flatpak y flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder xvfb xauth dbus
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Poner la versión de la etiqueta en el metainfo
+        if: env.ETIQUETA != ''
+        run: |
+          [[ "$ETIQUETA" =~ ^v?[0-9]+(\.[0-9A-Za-z-]+)*$ ]] || { echo "etiqueta no válida: $ETIQUETA"; exit 1; }
+          sed -i "s|<release version=\"[^\"]*\" date=\"[^\"]*\"/>|<release version=\"${ETIQUETA#v}\" date=\"$(date -u +%F)\"/>|" \
+            packaging/flatpak/$APP.metainfo.xml
+      - name: Compilar
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build packaging/flatpak/$APP.yml
+      - name: Empaquetar
+        run: |
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            repo PuzzleMaker-${{ matrix.arch }}.flatpak $APP
+      - name: Probar el paquete instalado (exportar y abrir la ventana)
+        run: |
+          flatpak install --user -y ./PuzzleMaker-${{ matrix.arch }}.flatpak
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          xvfb-run -a dbus-run-session -- flatpak run $APP --autoprueba "$HOME/autoprueba" ||
+            { cat "$HOME/autoprueba/informe.txt"; exit 1; }
+          cat "$HOME/autoprueba/informe.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: PuzzleMaker-${{ matrix.arch }}.flatpak
+          if-no-files-found: error
+  release:
+    needs: build
+    if: ${{ github.ref_type == 'tag' || inputs.publicar }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: flatpak-*, merge-multiple: true, path: salida }
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd salida && sha256sum *.flatpak > SHA256SUMS-linux.txt)
+          packaging/publicar.sh "$ETIQUETA" salida/*.flatpak salida/SHA256SUMS-linux.txt
