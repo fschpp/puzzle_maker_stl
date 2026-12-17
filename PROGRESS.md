@@ -12,7 +12,6 @@ Panel con secciones desplegables, interfaz en español/inglés/portugués y vers
 - [ ] Verificar en el primer despliegue la CDN real de Pyodide (`cdn.jsdelivr.net/pyodide/v314.0.8/full/`); solo se probó con Pyodide local. Si falla, alojar Pyodide en el sitio (`?pyodide=`, ver WEB.md)
 - [ ] Probar la web en Firefox, Safari y un celular real (solo se probó Chromium headless, también con viewport de celular)
 - [ ] Revisar las traducciones (sobre todo portugués: "mesa" para la cama de impresión, "filme" para la película) en la tabla `TR`
-- [ ] Agregar `_site/` al `.gitignore`
 - [ ] Imprimir la pieza de prueba con la impresora/filamento reales y elegir la holgura (hoy por defecto 0,15 mm)
 - [ ] Validar con papel y película reales los valores de brillo/contraste/saturación que convienen
 - [ ] Verificar las medidas nominales de cama de la lista `PRINTERS` con tu modelo exacto
@@ -22,6 +21,7 @@ Panel con secciones desplegables, interfaz en español/inglés/portugués y vers
 - [/] Prueba en uso real de la interfaz
 
 ### [x] Done
+- [x] `.gitignore` con `_site/`, `__pycache__/` y `*.pyc`
 - [x] Versión web (carpeta `web/`): worker de módulo + Pyodide 314.0.8 (numpy, pillow, shapely), `tools/build_site.py`, workflow de Pages, tests (`pytest`, e2e opcional); ver `WEB.md`
 - [x] Motor separado en `puzzle_core.py`; `Planner.build()` y `sheet_preview()` compartidos entre GUI y web
 - [x] Extrusión propia con `shapely.constrained_delaunay_triangles` (reemplaza a trimesh/mapbox_earcut); mismas piezas que antes (volumen, caras, estanqueidad)
