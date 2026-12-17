@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="build" content="dev">
+  <title>Rompecabezas transfer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="bootMsg">Cargando…</p>
+  </div>
+
+  <header class="top">
+    <h1 id="title">Rompecabezas transfer</h1>
+    <label class="langbox">
+      <span>Idioma / Language</span>
+      <select id="lang" aria-label="Idioma / Language"></select>
+    </label>
+  </header>
+
+  <main class="app">
+    <aside class="panel">
+      <fieldset id="controls" class="controls" disabled>
+        <div class="filerow">
+          <button type="button" id="pick" class="primary"></button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div id="sections"></div>
+      </fieldset>
+      <progress id="progress" max="1" value="0" hidden></progress>
+      <div id="progressText" class="small" hidden></div>
+      <div id="status" class="status" aria-live="polite"></div>
+      <div id="note" class="small"></div>
+    </aside>
+
+    <section class="views">
+      <figure class="view">
+        <figcaption id="capSrc"></figcaption>
+        <div class="canvasbox"><canvas id="src"></canvas></div>
+      </figure>
+      <figure class="view">
+        <figcaption id="capSheet"></figcaption>
+        <div class="canvasbox sheetbox">
+          <img id="sheet" alt="" hidden>
+          <div id="sheetPh" class="ph"></div>
+          <div id="working" class="working" hidden></div>
+        </div>
+      </figure>
+    </section>
+  </main>
+
+  <footer id="privacy" class="small"></footer>
+  <script src="app.js"></script>
+</body>
+</html>
